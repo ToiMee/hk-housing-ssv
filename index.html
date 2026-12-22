@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>香港住房压力与社区服务缺口地图｜Hong Kong Housing Stress &amp; Community Service Accessibility</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%230F6E61'/><text x='16' y='21' font-size='15' text-anchor='middle' fill='white' font-family='sans-serif'>港</text></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#audit-drawer-section">跳至完整数据底账与查账表</a>
+
+  <!-- 极简顶栏：左标题 + 右4问单行导航，零冗余控件 -->
+  <header class="top-header">
+    <div class="container header-inner">
+      <div class="brand-block">
+        <h1>香港住房压力与社区服务缺口地图</h1>
+        <p class="brand-sub">全港 1,746 街区 × 555 间官方社区设施 · 随机森林（RF）预测盲区与有限预算选址</p>
+      </div>
+      <nav class="q-tabs" role="tablist" aria-label="四个核心问题导航">
+        <button type="button" role="tab" class="q-tab active" data-qtab="q1" aria-selected="true"><span>01</span> 住房压力</button>
+        <button type="button" role="tab" class="q-tab" data-qtab="q2" aria-selected="false"><span>02</span> 服务缺口</button>
+        <button type="button" role="tab" class="q-tab" data-qtab="q3" aria-selected="false"><span>03</span> 谁被遗漏</button>
+        <button type="button" role="tab" class="q-tab" data-qtab="q4" aria-selected="false"><span>04</span> 新增3座选址</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 核心一屏工作台：左 64% 沉浸地图 + 右 36% 精简控制台 -->
+    <section class="stage" aria-label="交互地图与决策控制">
+      <div class="stage-grid">
+        <!-- 左侧地图舞台 -->
+        <article class="map-card">
+          <div class="map-bar">
+            <h2 id="map-heading">全港 1,746 街区：真实房租占收入比</h2>
+            <div class="pill-switch" id="map-mode-pills" role="group" aria-label="地图图层切换"></div>
+          </div>
+
+          <div class="canvas-wrap map-canvas-wrap" id="map-canvas-wrap">
+            <canvas id="hk-map-canvas" aria-label="香港住房压力、555间官方社区服务设施与新建中心选址交互地图"></canvas>
+            <div id="map-fallback" class="map-fallback" hidden></div>
+            <div id="map-tooltip" class="floating-tooltip" hidden></div>
+
+            <!-- 悬浮极简地图控件（不占上方工具栏空间） -->
+            <div class="map-float-tl">
+              <label class="map-float-pill" title="在地图上叠加显示当前勾选的官方设施点位">
+                <input type="checkbox" id="show-facilities-on-map" checked />
+                <span>设施点</span>
+              </label>
+              <label class="map-float-pill" id="mute-lowdens-wrap" title="将人口密度低于 500 人/km² 的 49 个郊野山体、水塘及离岛低密区灰化为背景（占全港 64.3% 面积、仅 1.36% 人口）" hidden>
+                <input type="checkbox" id="mute-lowdens-on-map" checked />
+                <span>灰化郊野/水体</span>
+              </label>
+            </div>
+            <div class="map-float-zoom" role="group" aria-label="缩放地图">
+              <button type="button" id="zoom-in-btn" aria-label="放大地图">＋</button>
+              <button type="button" id="zoom-out-btn" aria-label="缩小地图">－</button>
+              <button type="button" id="zoom-reset-btn" aria-label="恢复全港视角">全港</button>
+            </div>
+          </div>
+
+          <div class="legend-footer" id="map-legend-footer" aria-label="地图颜色与设施图例"></div>
+        </article>
+
+        <!-- 右侧极简面板（每问最多 3 块，一屏尽览） -->
+        <aside class="rail">
+          <!-- ===== 01 住房压力 ===== -->
+          <div class="rail-pane" id="pane-q1">
+            <div class="pane-kicker">01 · 哪里的人住房压力最大？</div>
+            <div class="contrast-card">
+              <div class="contrast-col">
+                <div class="big-num c-stress" id="q1-ge50-count">62 区</div>
+                <div class="big-lbl">真实房租占收入 ≥50%</div>
+              </div>
+              <div class="contrast-vs">vs</div>
+              <div class="contrast-col">
+                <div class="big-num c-warn" id="q1-max-pred">46.5%</div>
+                <div class="big-lbl">RF 预测上限（MAE <span id="q1-mae-val">6.26</span>pp）</div>
+              </div>
+            </div>
+
+            <p class="tiny-note">方法说明：采用空间五折<strong>随机森林（RF）</strong>以人口住房与交通特征预测租收比，以<strong>训练折均值</strong>为基线（整体误差由 9.13 降至 6.26 pp）。</p>
+
+            <div class="action-block">
+              <button type="button" class="primary-btn" id="q1-toggle-compare-btn">切换看「RF 模型预测的香港」（深红消失）</button>
+              <label class="subtle-check">
+                <input type="checkbox" id="toggle-imputed-66" />
+                <span>用 RF 模型补估参考填补 66 个官方未公布街区</span>
+              </label>
+            </div>
+
+            <div class="mini-chart-card">
+              <div class="mini-label">RF 模型预测 vs 真实租收比（点击圆点定位地图）</div>
+              <div class="canvas-wrap mini-scatter-wrap" id="scatter-canvas-wrap">
+                <canvas id="scatter-canvas" aria-label="预测值对真实租收比联动散点图"></canvas>
+              </div>
+            </div>
+
+            <div class="case-row" id="q1-story-chips"></div>
+          </div>
+
+          <!-- ===== 02 服务缺口 ===== -->
+          <div class="rail-pane" id="pane-q2" hidden>
+            <div class="pane-kicker">02 · 哪里的人缺少社区资源？</div>
+            <div class="impact-card" id="q2-gap-summary"></div>
+
+            <div class="ctrl-box">
+              <div class="ctrl-head">
+                <label for="q2-walk-slider">可接受的步行时间</label>
+                <strong class="ctrl-val"><span id="q2-walk-val">15</span> 分钟 <small id="q2-radius-note"></small></strong>
+              </div>
+              <input type="range" id="q2-walk-slider" min="5" max="30" step="1" value="15" />
+            </div>
+
+            <div class="ctrl-box">
+              <div class="ctrl-head">
+                <span>纳入计算的 555 间官方设施</span>
+                <button type="button" class="link-btn" id="q2-preset-ssv-btn">仅租务核心</button>
+              </div>
+              <div class="fac-pill-grid" id="q2-facility-checks"></div>
+            </div>
+
+            <p class="tiny-note">按 4.5 km/h 及 1.3 倍街区绕行估算，点击地图橙红区域可查看该街区至 5 类设施的步行分钟数。</p>
+          </div>
+
+          <!-- ===== 03 谁被遗漏 ===== -->
+          <div class="rail-pane" id="pane-q3" hidden>
+            <div class="pane-kicker">03 · 哪些高压社区被服务与算法遗漏？</div>
+            <div class="impact-card" id="q3-double-gap-summary"></div>
+
+            <div class="ctrl-box">
+              <div class="rule-bar">
+                <div class="pill-switch">
+                  <button type="button" class="tab-btn active" id="activate-threshold-mode" aria-pressed="true">固定门槛</button>
+                  <button type="button" class="tab-btn" id="activate-quota-mode" aria-pressed="false">只复核前 K 区</button>
+                </div>
+                <div class="pill-switch" role="group" aria-label="模型特征版本">
+                  <button type="button" class="tab-btn active" data-version="with_spatial" aria-pressed="true">53项</button>
+                  <button type="button" class="tab-btn" data-version="census_only" aria-pressed="false">50项</button>
+                </div>
+              </div>
+
+              <div id="q3-threshold-controls">
+                <div class="ctrl-head" style="margin-top:10px;">
+                  <span>房租占收入门槛</span>
+                  <div class="inline-num">
+                    <button type="button" class="chip-mini" data-th-preset="30">30%</button>
+                    <button type="button" class="chip-mini" data-th-preset="40">40%</button>
+                    <button type="button" class="chip-mini active" data-th-preset="50">50%</button>
+                    <input type="number" id="threshold-input" min="2" max="160" step="0.5" value="50" aria-label="自定义门槛百分比" />%
+                  </div>
+                </div>
+                <input type="range" id="threshold-slider" min="5" max="100" step="0.5" value="50" />
+                <div id="threshold-metrics-readout" class="compact-readout"></div>
+              </div>
+
+              <div id="q3-quota-controls" hidden>
+                <div class="ctrl-head" style="margin-top:10px;">
+                  <span>外展复核名额</span>
+                  <div class="inline-num">
+                    <button type="button" class="chip-mini active" data-quota-preset="50">50区</button>
+                    <button type="button" class="chip-mini" data-quota-preset="62">62区</button>
+                    <input type="number" id="quota-input" min="1" max="500" step="1" value="50" aria-label="自定义复核名额" />区
+                  </div>
+                </div>
+                <input type="range" id="quota-slider" min="5" max="250" step="1" value="50" />
+                <div id="quota-metrics-readout" class="compact-readout"></div>
+              </div>
+            </div>
+
+            <div class="insight-strip" id="q3-het-insight"></div>
+          </div>
+
+          <!-- ===== 04 新增 3 座选址 ===== -->
+          <div class="rail-pane" id="pane-q4" hidden>
+            <div class="pane-kicker c-care">04 · 新增服务中心建在哪？</div>
+            <div class="impact-card impact-care" id="siting-result-banner"></div>
+            <div class="siting-sites-list" id="siting-sites-list"></div>
+
+            <div class="ctrl-box">
+              <div class="ctrl-head">
+                <label for="siting-budget-slider">预算新增数量</label>
+                <strong class="ctrl-val c-care"><span id="siting-budget-val">3</span> 座中心</strong>
+              </div>
+              <input type="range" id="siting-budget-slider" min="1" max="6" step="1" value="3" />
+
+              <div class="ctrl-head" style="margin-top:8px;">
+                <label for="q4-walk-slider">单座步行覆盖圈</label>
+                <strong class="ctrl-val"><span id="q4-walk-val">15</span> 分钟</strong>
+              </div>
+              <input type="range" id="q4-walk-slider" min="5" max="30" step="1" value="15" />
+
+              <div class="ctrl-head" style="margin-top:10px;">
+                <span>人文选址权重</span>
+                <button type="button" class="link-btn" id="reset-weights-btn">均衡</button>
+              </div>
+              <div class="weight-sliders">
+                <div class="w-row"><label for="w-stress">租房压力</label><input type="range" id="w-stress" min="0" max="100" value="40" /><span id="w-stress-pct">40%</span></div>
+                <div class="w-row"><label for="w-lowinc">低收入优先</label><input type="range" id="w-lowinc" min="0" max="100" value="35" /><span id="w-lowinc-pct">35%</span></div>
+                <div class="w-row"><label for="w-elderly">长者优先</label><input type="range" id="w-elderly" min="0" max="100" value="25" /><span id="w-elderly-pct">25%</span></div>
+              </div>
+
+              <details class="more-opts">
+                <summary>更多设置：扣减现有设施 / 纳入 66 缺失区</summary>
+                <div class="fac-pill-grid" id="q4-facility-checks" style="margin-top:8px;"></div>
+                <label class="subtle-check" style="margin-top:8px;">
+                  <input type="checkbox" id="siting-include-missing-66" />
+                  <span>把模型补估的 66 个官方空白区纳入候选</span>
+                </label>
+              </details>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- 单街区人文档案条：默认隐藏零占位，点选任意街区或推荐选址点即时展开 -->
+      <div class="spotlight-bar" id="spotlight-detail" hidden aria-live="polite"></div>
+    </section>
+
+    <!-- 精简 3 卡片：正面回答“既然 2021 已公布数据，为何还需机器学习？” -->
+    <section class="why-ml-section" aria-labelledby="why-ml-heading">
+      <div class="why-ml-head">
+        <h2 id="why-ml-heading">既然 2021 年人口普查已经公布了租金收入比，为什么还需要机器学习？</h2>
+      </div>
+      <div class="why-ml-grid">
+        <article class="why-card">
+          <h3><span>01</span> 填补缺失的 66 个盲区</h3>
+          <p>全港 66 个街区因隐私或租户过少未公布租收比（<code>**</code> / <code>-</code>），模型可基于人口住房结构给出初步估算参考。</p>
+          <p class="why-limit">边界：仅作外展摸排线索，不能替代实地核实。</p>
+        </article>
+        <article class="why-card">
+          <h3><span>02</span> 两次普查之间的动态更新</h3>
+          <p>人口普查每 5–10 年才做一次，用已知年份验准代理特征，是为普查间歇期的年度/季度住房压力更新探路。</p>
+          <p class="why-limit">还需补齐：差估署租金指数、放盘与就业时序数据及跨年验证。</p>
+        </article>
+        <article class="why-card">
+          <h3><span>03</span> 指导有限预算选址与人工兜底</h3>
+          <p>审计暴露纯模型会漏掉全部 62 个高压区且偏重高收入区，由此催生“压力 × 555 间设施缺口 × 人文权重”选址沙盘。</p>
+          <p class="why-limit">还需补齐：三维坡道步行网、空置铺位租金与一线社工实地核查。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 极简底栏：完整数据底账、1,746 街区查账表与方法审计默认折叠收纳 -->
+    <section class="audit-drawer-section" id="audit-drawer-section" aria-labelledby="audit-drawer-title">
+      <div class="drawer-bar">
+        <span id="audit-drawer-title">完整数据底账：1,746 街区查账表、五折误差、均值回归校准与社工拟访谈方案</span>
+        <button type="button" class="drawer-btn" id="toggle-audit-drawer-btn" aria-expanded="false" aria-controls="audit-drawer-body">
+          展开查账与方法审计 ▾
+        </button>
+      </div>
+
+      <div id="audit-drawer-body" class="audit-drawer-body" hidden>
+        <div class="drawer-block" id="detail-table-section">
+          <div class="drawer-block-head">
+            <h3>A. 全港 1,746 个街区键盘查账表（Tab / ↑↓ / Enter / Esc）</h3>
+            <button type="button" class="mini-btn" id="clear-filters-btn">清空筛选</button>
+          </div>
+          <div class="table-controls-bar">
+            <input type="search" id="table-search" placeholder="搜索代码 / 街区 / 行政区（如 15328L、深水埗）" aria-label="搜索街区" />
+            <select id="table-filter" aria-label="按状态筛选">
+              <option value="all">全部有观测值街区 (1,680)</option>
+              <option value="double_gap">双重遗漏：高压且超步行圈</option>
+              <option value="underserved">超步行圈缺口街区</option>
+              <option value="fn">模型初筛漏判 / 漏选</option>
+              <option value="tp">模型初筛命中 / 重叠</option>
+              <option value="fp">模型初筛误报 / 误入</option>
+              <option value="actual_ge50">真实租收比 ≥ 50% (62区)</option>
+              <option value="spatial_missing">缺交通距离特征 (5区)</option>
+              <option value="target_missing">官方未公布含补估参考 (66区)</option>
+            </select>
+            <select id="table-fold" aria-label="按空间验证折筛选">
+              <option value="all">全部五折</option>
+              <option value="1">第 1 折</option>
+              <option value="2">第 2 折</option>
+              <option value="3">第 3 折</option>
+              <option value="4">第 4 折</option>
+              <option value="5">第 5 折</option>
+            </select>
+            <select id="table-sort" aria-label="排序依据">
+              <option value="err_desc">被低估最重优先</option>
+              <option value="err_asc">被高估最重优先</option>
+              <option value="walk_desc">步行最远优先</option>
+              <option value="actual_desc">真实租收比高→低</option>
+              <option value="pred_desc">模型预测高→低</option>
+              <option value="lsbg_asc">编号顺序 (lsbg)</option>
+            </select>
+          </div>
+          <div class="table-meta-bar">
+            <span id="table-count-summary">载入中...</span>
+            <div class="pagination-controls">
+              <button type="button" class="mini-btn" id="prev-page-btn">上一页</button>
+              <span id="page-indicator">1 / 1</span>
+              <button type="button" class="mini-btn" id="next-page-btn">下一页</button>
+            </div>
+          </div>
+          <div class="table-scroll-wrap">
+            <table class="data-table" id="lsug-table">
+              <thead>
+                <tr>
+                  <th scope="col">编号</th>
+                  <th scope="col">行政区与名称</th>
+                  <th scope="col">折</th>
+                  <th scope="col" class="num-col">真实</th>
+                  <th scope="col" class="num-col">模型预测</th>
+                  <th scope="col" class="num-col">偏差</th>
+                  <th scope="col" class="num-col">最近服务</th>
+                  <th scope="col">状态</th>
+                  <th scope="col">租户底账</th>
+                </tr>
+              </thead>
+              <tbody id="lsug-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="method-grid">
+          <article class="method-card">
+            <h3>1. 基线拆解（9.132 → 6.299 → 6.264）与五折差异</h3>
+            <p id="baseline-decomp-text"></p>
+            <table class="compact-table" id="fold-summary-table">
+              <thead><tr><th>折</th><th class="num-col">区数</th><th class="num-col">≥50%</th><th class="num-col">实际最高</th><th class="num-col">预测上限</th><th class="num-col">MAE</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </article>
+          <article class="method-card">
+            <h3>2. 预测校准 vs 选组均值回归与推论红线</h3>
+            <p>61.3%（1,030区）被压在 30%–35% 带（实预均值 32.24% vs 32.32% 近乎无偏），却藏住 33 个高压区。严禁仅凭生态汇总低估断言算法歧视或住户因果。</p>
+            <div class="dual-calib-grid">
+              <table class="compact-table" id="calib-pred-table">
+                <thead><tr><th>预测带</th><th class="num-col">区</th><th class="num-col">实均</th><th class="num-col">≥50%</th></tr></thead>
+                <tbody></tbody>
+              </table>
+              <table class="compact-table" id="calib-actual-table">
+                <thead><tr><th>实际带</th><th class="num-col">区</th><th class="num-col">预均</th><th class="num-col">误差</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+          <article class="method-card">
+            <h3>3. 同 53 特征折内扩展对照（P80 分位数等）</h3>
+            <p>把树均值改为折内 80 分位（P80）虽命中 10/62，但误报增至 28 区、MAE 恶化至 7.258 pp，说明单靠调参无法替代设施可达性与人工复核。</p>
+            <table class="compact-table" id="extension-table">
+              <thead><tr><th>模型</th><th class="num-col">MAE</th><th class="num-col">最高预测</th><th class="num-col">50%命中/误</th><th class="num-col">Top50</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </article>
+          <article class="method-card">
+            <h3>4. 社区一线拟访谈问题（状态：拟访谈，未开展）</h3>
+            <ol class="interview-list">
+              <li>“最近一次你们定租务支援外展片区时，最先看的是哪些现成资料或街坊线索？”</li>
+              <li>“过去一两个月跟进过的高房租家庭里，有没有住在居屋周边或新市镇、最容易被服务忽略的租户？”</li>
+              <li>“如果新开社区客厅，街坊通常愿意步行多久？除房租外哪些现场条件会一票否决选址？”</li>
+            </ol>
+          </article>
+        </div>
+
+        <footer class="conclusion-footer">
+          <p id="final-one-sentence"></p>
+          <p class="attribution-line">数据来源：香港政府统计处 2021 人口普查（<code>lsug_21c</code> / <code>LSUG_21C</code> / <code>DC_21C_SDU</code>）与 CSDI 555 间官方社区设施（<code>EPSG:2326</code>），100% 本地离线同源计算。</p>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <script src="data/study_bundle.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
